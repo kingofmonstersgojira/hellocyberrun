@@ -14,18 +14,13 @@ export const metadata: Metadata = {
   title: "Registrations",
 };
 
-export default async function AdminRegistrationsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ mail?: string }>;
-}) {
+export default async function AdminRegistrationsPage() {
   const gate = await requireAdmin();
   if (!gate.ok) {
     if (gate.response.status === 403) forbidden();
     redirect(loginHref("/admin/registrations"));
   }
 
-  const { mail } = await searchParams;
   const event = await getActiveEvent();
   const registrations = await listRegistrations(event.id);
   const pending = registrations
@@ -34,10 +29,6 @@ export default async function AdminRegistrationsPage({
   const decided = registrations
     .filter((registration) => registration.status !== "pending")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const approvedEmails = decided
-    .filter((registration) => registration.status === "approved")
-    .map((registration) => registration.email)
-    .join(", ");
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-24 pb-16 sm:px-6">
@@ -50,31 +41,11 @@ export default async function AdminRegistrationsPage({
           User registration
         </h1>
         <p className="mt-3 text-white/60">
-          {formatEventDate(event.startTime)} · who signed up for this run. Past
-          events and “regular” points land later.
+          {formatEventDate(event.startTime)} · who signed up for this run. No
+          email send — approved runners just log back into the app for their
+          ticket.
         </p>
-        {mail === "sent" ? (
-          <p className="mt-4 rounded-2xl border border-cyan-300/30 bg-cyan-300/10 px-4 py-3 text-sm text-cyan-100">
-            Lace up! email sent via Resend.
-          </p>
-        ) : null}
-        {mail === "skipped" ? (
-          <p className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">
-            Approved, but email was not sent. Add RESEND_API_KEY +
-            REMINDER_FROM_EMAIL, or copy emails below. Preview the template under
-            Email preview.
-          </p>
-        ) : null}
       </div>
-
-      {approvedEmails ? (
-        <div className="mb-10 rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-5">
-          <p className="text-xs tracking-[0.16em] text-white/45 uppercase">
-            Approved emails
-          </p>
-          <p className="mt-2 break-all text-sm text-white/80">{approvedEmails}</p>
-        </div>
-      ) : null}
 
       <RegistrationSection title="Pending" registrations={pending} empty="No one is waiting." />
       <RegistrationSection

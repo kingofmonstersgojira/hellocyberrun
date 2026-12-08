@@ -55,8 +55,9 @@ export function RegistrationState({
           Welcome back{hello ? `, ${hello}` : ""}
         </p>
         <p className="status-note">
-          Thank you for your interest! We will email you once the event has been
-          confirmed and you are on the list.
+          Thank you for your interest! Come back to this app any time — once
+          you&apos;re approved, your Lace up! ticket and night-of details will
+          show here.
         </p>
       </div>
     );

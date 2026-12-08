@@ -4,7 +4,6 @@ const LINKS = [
   { href: "/admin/event", label: "Event information" },
   { href: "/admin/registrations", label: "User registration" },
   { href: "/admin/events/new", label: "Create new event" },
-  { href: "/admin/email-preview", label: "Email preview" },
 ] as const;
 
 export function AdminNav({ current }: { current: string }) {
