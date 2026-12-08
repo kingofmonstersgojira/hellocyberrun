@@ -13,6 +13,14 @@ function usePostgres(): boolean {
   return Boolean(process.env.POSTGRES_URL?.trim());
 }
 
+function postgresUrl(): string {
+  const url = process.env.POSTGRES_URL?.trim();
+  if (!url) {
+    throw new Error("POSTGRES_URL is not set");
+  }
+  return url;
+}
+
 async function readFileEvent(): Promise<CyberRunEvent> {
   try {
     const raw = await readFile(eventFile, "utf8");
@@ -37,9 +45,8 @@ async function writeFileEvent(next: CyberRunEvent): Promise<void> {
   await writeFile(eventFile, `${JSON.stringify(next, null, 2)}\n`, "utf8");
 }
 
-async function ensurePostgresSchema(
-  sql: ReturnType<typeof neon>,
-): Promise<void> {
+async function ensurePostgresSchema(): Promise<void> {
+  const sql = neon(postgresUrl());
   await sql`
     CREATE TABLE IF NOT EXISTS app_events (
       id text PRIMARY KEY,
@@ -50,10 +57,9 @@ async function ensurePostgresSchema(
 }
 
 async function readPostgresEvent(): Promise<CyberRunEvent> {
-  const url = process.env.POSTGRES_URL?.trim();
-  if (!url) return DEFAULT_EVENT;
-  const sql = neon(url);
-  await ensurePostgresSchema(sql);
+  if (!process.env.POSTGRES_URL?.trim()) return DEFAULT_EVENT;
+  await ensurePostgresSchema();
+  const sql = neon(postgresUrl());
   const rows = (await sql`
     SELECT payload FROM app_events WHERE id = ${DEFAULT_EVENT.id} LIMIT 1
   `) as Array<{ payload: unknown }>;
@@ -63,12 +69,8 @@ async function readPostgresEvent(): Promise<CyberRunEvent> {
 }
 
 async function writePostgresEvent(next: CyberRunEvent): Promise<void> {
-  const url = process.env.POSTGRES_URL?.trim();
-  if (!url) {
-    throw new Error("POSTGRES_URL is required to save the event on Vercel");
-  }
-  const sql = neon(url);
-  await ensurePostgresSchema(sql);
+  await ensurePostgresSchema();
+  const sql = neon(postgresUrl());
   await sql`
     INSERT INTO app_events (id, payload, updated_at)
     VALUES (${next.id}, ${JSON.stringify(next)}::jsonb, ${new Date().toISOString()})
